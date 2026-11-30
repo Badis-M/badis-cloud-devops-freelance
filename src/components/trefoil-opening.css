@@ -337,6 +337,7 @@
 }
 .descent-sequence[data-trefoil-handoff] .descent-copy {
   position: absolute;
+  translate: 0 var(--title-drift, 0px);
   top: 50%;
   left: 73%;
   right: 4%;

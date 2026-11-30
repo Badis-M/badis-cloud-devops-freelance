@@ -212,7 +212,7 @@ export function TrefoilOpening({ language }: { language: Language }) {
       // Lighting advances at display cadence. Only scroll or resize moves the masks and text.
       if (layoutChanged) {
         stage.style.setProperty("--cut", `${cut * 100}%`);
-        stage.style.setProperty("--title-drift", `${titleDrift}px`);
+        sequence.style.setProperty("--title-drift", `${titleDrift}px`);
         stage.style.setProperty("--parallax", `${-height * 0.26 * smooth(0.035, 0.64, p)}px`);
         stage.toggleAttribute("data-hide-cue", p > 0.15);
         // One edge cuts the actual gallery, the outgoing copy and the projected links in viewport pixels.
@@ -409,6 +409,7 @@ export function TrefoilOpening({ language }: { language: Language }) {
         "--peripheral-light",
         "--gallery-left",
         "--gallery-right",
+        "--title-drift",
         "--title-cut",
         "--opening-entry-height",
       ])
