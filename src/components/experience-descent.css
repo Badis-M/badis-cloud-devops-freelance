@@ -581,12 +581,12 @@
 @media (max-width: 730px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
   @media (scripting: enabled) {
     .descent:not([data-native-poster], [data-scene="ready"]) .descent-view::before {
-      background-image: url("./spine-handoff.avif");
+      background-image: url("./spine-handoff.avif"), url("./spine-handoff-base.avif?inline");
       background-size: 600% 400%;
       background-position: var(--poster-position, 0% 0%);
     }
     html[lang="en"] .descent:not([data-native-poster], [data-scene="ready"]) .descent-view::before {
-      background-image: url("./spine-handoff-en.avif");
+      background-image: url("./spine-handoff-en.avif"), url("./spine-handoff-base.avif?inline");
     }
   }
   .descent[data-scene="ready"] .descent-view::before {
