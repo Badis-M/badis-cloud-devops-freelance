@@ -1,4 +1,5 @@
 import { createSectionPanels, firstStationY, stationYaw, stationDrop } from "./section-panels";
+import { mobileSpineMedia, previewModelPath } from "./spine-preview";
 import { fetchSpineModel } from "./spine-model";
 import { createSpineBloom } from "./spine-bloom";
 import * as THREE from "three";
@@ -53,25 +54,59 @@ export async function startSpine(
     powerPreference: "low-power",
   });
   if (!gl) return null;
-  const source = new URL("/models/spine.glb", window.location.origin);
-  const bytes = await fetchSpineModel(source, signal);
-  signal.throwIfAborted();
-  const asset = await new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .parseAsync(bytes, source.href);
-  const model = asset.scene;
-  const meshes: THREE.Mesh[] = [];
-  const materials = new Set<THREE.Material>();
-  model.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
-      meshes.push(object);
-      for (const m of Array.isArray(object.material) ? object.material : [object.material])
-        materials.add(m);
+  const fullPath = "/models/spine.glb";
+  async function readScan(path: string) {
+    const source = new URL(path, window.location.origin);
+    const bytes = await fetchSpineModel(source, signal);
+    signal.throwIfAborted();
+    const asset = await new GLTFLoader()
+      .setMeshoptDecoder(MeshoptDecoder)
+      .parseAsync(bytes, source.href);
+    const model = asset.scene;
+    const meshes: THREE.Mesh[] = [];
+    const materials = new Set<THREE.Material>();
+    model.updateMatrixWorld(true);
+    const restPoint = new THREE.Vector3();
+    model.traverse((mesh) => {
+      if (!(mesh instanceof THREE.Mesh)) return;
+      meshes.push(mesh);
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material])
+        materials.add(material);
+      if (signal.aborted) return;
+      const positions = mesh.geometry.getAttribute("position");
+      const restHeights = new Float32Array(positions.count);
+      for (let i = 0; i < positions.count; i++) {
+        restHeights[i] = restPoint
+          .fromBufferAttribute(positions, i)
+          .applyMatrix4(mesh.matrixWorld).y;
+      }
+      mesh.geometry.setAttribute("restHeight", new THREE.BufferAttribute(restHeights, 1));
+      const bounds = mesh.userData["fullBounds"];
+      if (bounds) {
+        // The preview and detailed scan must give the camera exactly the same landmarks.
+        mesh.geometry.boundingBox = new THREE.Box3(
+          new THREE.Vector3().fromArray(bounds[0]),
+          new THREE.Vector3().fromArray(bounds[1]),
+        );
+      }
+    });
+    for (const material of materials) material.dispose();
+    if (signal.aborted) {
+      for (const mesh of meshes) mesh.geometry.dispose();
+      signal.throwIfAborted();
     }
+    if (!meshes.length) throw new Error("Spine model contains no meshes");
+    return { model, meshes };
+  }
+  let preview = window.matchMedia(mobileSpineMedia).matches && stops.length > 0;
+  const { model, meshes } = await readScan(preview ? previewModelPath : fullPath).catch((error) => {
+    if (!preview || signal.aborted) throw error;
+    preview = false;
+    console.warn("Spine preview unavailable, loading the detailed scan", error);
+    return readScan(fullPath);
   });
   const cleanups: (() => void)[] = [
     () => {
-      for (const m of materials) m.dispose();
       for (const mesh of meshes) mesh.geometry.dispose();
     },
   ];
@@ -80,7 +115,6 @@ export async function startSpine(
   };
   try {
     signal.throwIfAborted();
-    if (!meshes.length) throw new Error("Spine model contains no meshes");
     await yieldForPaint(signal);
     const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
     cleanups.push(() => renderer.dispose());
@@ -92,20 +126,7 @@ export async function startSpine(
     const crystal = createCrystalFinish(renderer);
     cleanups.push(crystal.dispose);
     await yieldForPaint(signal);
-    // A continuous rest-space ordinate keeps the film pattern distinct on adjacent rotating vertebrae.
-    model.updateMatrixWorld(true);
-    const restPoint = new THREE.Vector3();
-    for (const mesh of meshes) {
-      const positions = mesh.geometry.getAttribute("position");
-      const restHeights = new Float32Array(positions.count);
-      for (let i = 0; i < positions.count; i++) {
-        restHeights[i] = restPoint
-          .fromBufferAttribute(positions, i)
-          .applyMatrix4(mesh.matrixWorld).y;
-      }
-      mesh.geometry.setAttribute("restHeight", new THREE.BufferAttribute(restHeights, 1));
-      mesh.material = crystal.bone;
-    }
+    for (const mesh of meshes) mesh.material = crystal.bone;
     const scene = new THREE.Scene();
     RectAreaLightUniformsLib.init();
     scene.add(model);
@@ -158,6 +179,24 @@ export async function startSpine(
     }
     return {
       dispose,
+      refine: preview
+        ? async () => {
+            const detail = await readScan(fullPath);
+            // Only replace surfaces, so the camera, animated pivots, cards and hit targets stay live.
+            const byName = new Map(detail.meshes.map((mesh) => [mesh.name, mesh]));
+            if (
+              meshes.some((mesh) => !byName.has(mesh.name)) ||
+              detail.meshes.length !== meshes.length
+            ) {
+              for (const mesh of detail.meshes) mesh.geometry.dispose();
+              throw new Error("Spine preview and scan surfaces do not match");
+            }
+            for (const mesh of meshes) {
+              mesh.geometry.dispose();
+              mesh.geometry = byName.get(mesh.name)!.geometry;
+            }
+          }
+        : undefined,
       hidePanels: panels.reset,
       reflection: panels.reflection.value,
       render,

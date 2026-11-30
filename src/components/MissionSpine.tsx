@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { positionHandoffPoster } from "./spine-preview";
 import type { startSpine } from "./spine-renderer";
 
 export function MissionSpine() {
@@ -16,6 +17,9 @@ export function MissionSpine() {
       return phase != null && phase !== "reveal";
     }
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const posterMedia = window.matchMedia(
+      "(max-width: 730px) and (orientation: portrait) and (prefers-reduced-motion: no-preference)",
+    );
     let controller = new AbortController();
     let scene: Awaited<ReturnType<typeof startSpine>> = null;
     let active = false,
@@ -25,6 +29,7 @@ export function MissionSpine() {
     let covered = maskClosed(),
       primed = false,
       loadStarted = false,
+      nativeFallback = false,
       nearby = false,
       loadTimer = 0,
       idleJob = 0;
@@ -35,7 +40,8 @@ export function MissionSpine() {
       return (covered ? !primed : active) && !document.hidden && !reading;
     }
     function request() {
-      if (scene && canDraw() && !frame) frame = requestAnimationFrame(draw);
+      if ((scene || (posterMedia.matches && !nativeFallback)) && canDraw() && !frame)
+        frame = requestAnimationFrame(draw);
     }
     let lastSpatial: boolean | undefined;
     let dirty = true,
@@ -59,7 +65,7 @@ export function MissionSpine() {
     }
     function draw(now: number) {
       frame = 0;
-      if (!canvas || !host || !canDraw() || !scene) return;
+      if (!canvas || !host || !canDraw()) return;
       const spatial = !media.matches;
       const layoutChanged = dirty || spatial !== lastSpatial;
       // Only the lighting changes at rest. Avoid reprojecting cards or updating the spine.
@@ -79,7 +85,7 @@ export function MissionSpine() {
       if (layoutChanged) {
         lastSpatial = spatial;
         dirty = false;
-        host.toggleAttribute("data-world-panels", spatial);
+        host.toggleAttribute("data-world-panels", spatial && !!scene);
         const rect = canvas.getBoundingClientRect();
         const safeTop = (navbar?.getBoundingClientRect().bottom ?? 0) + 18;
         host.style.setProperty("--panel-safe-top", safeTop + "px");
@@ -100,6 +106,12 @@ export function MissionSpine() {
       pose = spatial ? previousPose + (goal - previousPose) * (1 - Math.exp(-dt / 70)) : goal;
       if (Math.abs(pose - goal) < 0.0008) pose = goal;
       const previousPivot = panelPivot;
+      if (!scene) {
+        if (posterMedia.matches) positionHandoffPoster(host, pose);
+        else host.removeAttribute("data-handoff-poster");
+        if (pose !== goal) request();
+        return;
+      }
       if (spatial) {
         const velocity = elapsed ? ((pose - previousPose) * 1000) / elapsed : 0;
         // A small yaw about the panel's own centre trails the turn and settles to its exact bearing.
@@ -128,6 +140,7 @@ export function MissionSpine() {
           panelPivot,
         );
         host.dataset["scene"] = "ready";
+        host.removeAttribute("data-handoff-poster");
       } else {
         scene.render();
       }
@@ -185,8 +198,21 @@ export function MissionSpine() {
           loaded?.dispose();
           return;
         }
+        if (!loaded) {
+          nativeFallback = true;
+          host?.setAttribute("data-native-poster", "");
+          host?.removeAttribute("data-handoff-poster");
+        }
         scene = loaded;
         invalidate();
+        if (loaded?.refine) {
+          try {
+            await loaded.refine();
+            if (!signal.aborted) invalidate();
+          } catch (error) {
+            if (!signal.aborted) console.warn("Keeping the spine preview", error);
+          }
+        }
       } catch (error) {
         if (!signal.aborted) console.warn("Anatomical scene unavailable", error);
       }
@@ -205,6 +231,7 @@ export function MissionSpine() {
     function restored() {
       controller = new AbortController();
       loadStarted = false;
+      nativeFallback = false;
       if (!document.hidden) void load();
     }
     // Hold the projected frame through the zoom. Its enlarged bounds are not camera dimensions.
@@ -214,6 +241,11 @@ export function MissionSpine() {
       invalidate();
     });
     room.observe(host, { attributes: true, attributeFilter: ["data-reading"] });
+    function posterModeChanged() {
+      if (!posterMedia.matches) host?.removeAttribute("data-handoff-poster");
+      invalidate();
+    }
+    posterMedia.addEventListener("change", posterModeChanged);
     const resize = new ResizeObserver(invalidate);
     for (const el of [canvas, ...stops, ...host.querySelectorAll(".section-panel")])
       resize.observe(el);
@@ -291,6 +323,10 @@ export function MissionSpine() {
       room.disconnect();
       labels.disconnect();
       resize.disconnect();
+      posterMedia.removeEventListener("change", posterModeChanged);
+      host.removeAttribute("data-handoff-poster");
+      host.removeAttribute("data-native-poster");
+      host.removeAttribute("data-baked-profile");
       visible.disconnect();
       host.removeEventListener("pointermove", moveLight);
       host.removeEventListener("pointerleave", centerLight);

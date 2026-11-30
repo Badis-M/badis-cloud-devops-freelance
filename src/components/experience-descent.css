@@ -558,7 +558,7 @@
   overflow: clip;
   pointer-events: none;
 }
-.descent[data-world-panels] .descent-view::after {
+.descent:is([data-world-panels], [data-handoff-poster]) .descent-view::after {
   opacity: 0.044;
 }
 .mission-archive {
@@ -575,4 +575,62 @@
   width: 100%;
   max-width: none;
   transform: none;
+}
+
+/* On the first portrait handoff the pending plate and the native hit target share camera coordinates. */
+@media (max-width: 730px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  @media (scripting: enabled) {
+    .descent:not([data-native-poster], [data-scene="ready"]) .descent-view::before {
+      background-image: url("./spine-handoff.avif");
+      background-size: 600% 400%;
+      background-position: var(--poster-position, 0% 0%);
+    }
+    html[lang="en"] .descent:not([data-native-poster], [data-scene="ready"]) .descent-view::before {
+      background-image: url("./spine-handoff-en.avif");
+    }
+  }
+  .descent[data-scene="ready"] .descent-view::before {
+    background-image: none;
+  }
+  .descent[data-handoff-poster] #station-profil .panel-viewport {
+    display: block;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  .descent-sequence[data-trefoil-handoff]
+    .descent[data-handoff-poster]
+    #station-profil
+    .panel-viewport {
+    clip-path: polygon(
+      0 var(--gallery-left, 130vh),
+      100% var(--gallery-right, 105vh),
+      100% 100%,
+      0 100%
+    );
+  }
+  .descent[data-handoff-poster] #station-profil .section-panel {
+    position: absolute;
+    left: var(--profile-x);
+    top: var(--profile-y);
+    width: var(--profile-width);
+    height: var(--profile-height);
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    border-radius: 4% / 6%;
+    background:
+      radial-gradient(ellipse at 75% 24%, #3863677a, transparent 65%),
+      linear-gradient(110deg, #09202cb5, #102331a3 58%, #14363bc9);
+    box-shadow:
+      inset 0 0 0 1px #9cbcbc59,
+      inset 0 1px 0 #e2efed42;
+    color: #e2e3e4;
+  }
+  .descent[data-handoff-poster][data-baked-profile] #station-profil .section-panel {
+    background: none;
+    box-shadow: none;
+  }
+  .descent[data-handoff-poster] #station-profil .panel-title {
+    font-size: 11cqw;
+  }
 }

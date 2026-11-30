@@ -1,3 +1,4 @@
+import { mobileSpineMedia, previewModelPath } from "../components/spine-preview";
 import type { Language } from "./site-language";
 
 export const SITE_URL = "https://consulting.badismerakchi.com";
@@ -63,6 +64,18 @@ export function getPageHead(language: Language, page: PageKind = "home") {
     ],
     links: [
       { rel: "canonical", href: url },
+      ...(page === "home"
+        ? [
+            {
+              rel: "preload",
+              as: "fetch",
+              href: previewModelPath,
+              crossOrigin: "anonymous" as const,
+              media: mobileSpineMedia,
+              fetchPriority: "low" as const,
+            },
+          ]
+        : []),
       ...(page === "privacy"
         ? [
             { rel: "alternate", hrefLang: "fr", href: SITE_URL + PRIVACY_PATHS.fr },
