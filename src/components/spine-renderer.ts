@@ -1,12 +1,10 @@
 import { createSectionPanels, firstStationY, stationYaw, stationDrop } from "./section-panels";
 import { mobileSpineMedia, previewModelPath } from "./spine-preview";
+import areaLightsUrl from "./area-lights.bin?url";
 import { fetchSpineModel } from "./spine-model";
 import { createSpineBloom } from "./spine-bloom";
 import * as THREE from "three";
 import { createCrystalFinish, keyAzimuth } from "./crystal-finish";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
 
 // Each scan surface is a child of a Y-up pivot centered in its vertebral body.
 function createScrollTwist(model: THREE.Group) {
@@ -47,6 +45,7 @@ export async function startSpine(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   stops: HTMLElement[] = [],
+  previewBytes?: Promise<ArrayBuffer | Error>,
 ) {
   const gl = canvas.getContext("webgl2", {
     antialias: true,
@@ -54,11 +53,22 @@ export async function startSpine(
     powerPreference: "low-power",
   });
   if (!gl) return null;
-  const fullPath = "/models/spine.glb";
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  const conserveData =
+    connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
+  const phone = !!previewBytes || window.matchMedia(mobileSpineMedia).matches;
+  const fullPath = phone ? "/models/spine-mobile.glb" : "/models/spine.glb";
   async function readScan(path: string) {
     const source = new URL(path, window.location.origin);
-    const bytes = await fetchSpineModel(source, signal);
+    const [bytes, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+      path === previewModelPath && previewBytes ? previewBytes : fetchSpineModel(source, signal),
+      import("three/addons/loaders/GLTFLoader.js"),
+      import("three/addons/libs/meshopt_decoder.module.js"),
+    ]);
     signal.throwIfAborted();
+    if (bytes instanceof Error) throw bytes;
     const asset = await new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
       .parseAsync(bytes, source.href);
@@ -98,13 +108,15 @@ export async function startSpine(
     if (!meshes.length) throw new Error("Spine model contains no meshes");
     return { model, meshes };
   }
-  let preview = window.matchMedia(mobileSpineMedia).matches && stops.length > 0;
-  const { model, meshes } = await readScan(preview ? previewModelPath : fullPath).catch((error) => {
+  let preview = phone && stops.length > 0;
+  const scan = readScan(preview ? previewModelPath : fullPath).catch((error) => {
     if (!preview || signal.aborted) throw error;
     preview = false;
     console.warn("Spine preview unavailable, loading the detailed scan", error);
     return readScan(fullPath);
   });
+  const lighting = fetchSpineModel(new URL(areaLightsUrl, location.origin), signal);
+  const [{ model, meshes }, tableBytes] = await Promise.all([scan, lighting]);
   const cleanups: (() => void)[] = [
     () => {
       for (const mesh of meshes) mesh.geometry.dispose();
@@ -128,7 +140,25 @@ export async function startSpine(
     await yieldForPaint(signal);
     for (const mesh of meshes) mesh.material = crystal.bone;
     const scene = new THREE.Scene();
-    RectAreaLightUniformsLib.init();
+    // The asset packs the two 64×64 half-float tables from Three r187 RectAreaLightTexturesLib.
+    const tableLength = 64 * 64 * 4;
+    if (tableBytes.byteLength !== tableLength * 4)
+      throw new Error("Invalid area-light lookup tables");
+    const tables = [0, 1].map((i) => {
+      const data = new Uint16Array(tableBytes, i * tableLength * 2, tableLength);
+      const table = new THREE.DataTexture(data, 64, 64, THREE.RGBAFormat, THREE.HalfFloatType);
+      table.magFilter = THREE.LinearFilter;
+      table.needsUpdate = true;
+      cleanups.push(() => table.dispose());
+      return table;
+    });
+    // Half-float textures are filterable in WebGL2 on both renderer capability paths.
+    Object.assign(THREE.UniformsLib, {
+      LTC_FLOAT_1: tables[0],
+      LTC_FLOAT_2: tables[1],
+      LTC_HALF_1: tables[0],
+      LTC_HALF_2: tables[1],
+    });
     scene.add(model);
     // Stagger the fixed softboxes along the rail so the next set of ridges catches light during the descent.
     function softbox(
@@ -179,24 +209,25 @@ export async function startSpine(
     }
     return {
       dispose,
-      refine: preview
-        ? async () => {
-            const detail = await readScan(fullPath);
-            // Only replace surfaces, so the camera, animated pivots, cards and hit targets stay live.
-            const byName = new Map(detail.meshes.map((mesh) => [mesh.name, mesh]));
-            if (
-              meshes.some((mesh) => !byName.has(mesh.name)) ||
-              detail.meshes.length !== meshes.length
-            ) {
-              for (const mesh of detail.meshes) mesh.geometry.dispose();
-              throw new Error("Spine preview and scan surfaces do not match");
+      refine:
+        preview && !conserveData
+          ? async () => {
+              const detail = await readScan(fullPath);
+              // Only replace surfaces, so the camera, animated pivots, cards and hit targets stay live.
+              const byName = new Map(detail.meshes.map((mesh) => [mesh.name, mesh]));
+              if (
+                meshes.some((mesh) => !byName.has(mesh.name)) ||
+                detail.meshes.length !== meshes.length
+              ) {
+                for (const mesh of detail.meshes) mesh.geometry.dispose();
+                throw new Error("Spine preview and scan surfaces do not match");
+              }
+              for (const mesh of meshes) {
+                mesh.geometry.dispose();
+                mesh.geometry = byName.get(mesh.name)!.geometry;
+              }
             }
-            for (const mesh of meshes) {
-              mesh.geometry.dispose();
-              mesh.geometry = byName.get(mesh.name)!.geometry;
-            }
-          }
-        : undefined,
+          : undefined,
       hidePanels: panels.reset,
       reflection: panels.reflection.value,
       render,
@@ -210,13 +241,16 @@ export async function startSpine(
       ) {
         const mobile = width <= 730,
           aspect = width / height;
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.5, 1800 / Math.max(width, height));
+        const ratio = Math.min(
+          window.devicePixelRatio || 1,
+          phone ? 1.25 : 1.5,
+          1800 / Math.max(width, height),
+        );
         if (
           canvas.width !== Math.floor(width * ratio) ||
           canvas.height !== Math.floor(height * ratio)
         ) {
-          renderer.setPixelRatio(ratio);
-          renderer.setSize(width, height, false);
+          renderer.setDrawingBufferSize(width, height, ratio);
         }
         const y =
           step < 1

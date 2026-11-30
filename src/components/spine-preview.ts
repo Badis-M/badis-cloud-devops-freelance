@@ -1,4 +1,5 @@
-export const mobileSpineMedia = "(max-width: 730px) and (prefers-reduced-motion: no-preference)";
+// Include phones turned sideways without selecting wide desktop windows.
+export const mobileSpineMedia = "(max-width: 730px), (pointer: coarse) and (max-height: 600px)";
 export const previewModelPath = "/models/spine-preview.glb";
 
 // Sampled from the same mobile gallery camera as the 6 × 4 poster atlas (390 × 844).

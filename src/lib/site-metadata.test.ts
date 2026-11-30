@@ -35,6 +35,18 @@ describe("page metadata", () => {
     expect(document.querySelectorAll('meta[property="og:title"]')).toHaveLength(1);
   });
 
+  it("prioritizes the emblem without fetching gallery models on arrival", () => {
+    const preloads = getPageHead("fr").links.filter((link) => link.rel === "preload");
+    expect(preloads).toEqual([
+      expect.objectContaining({
+        as: "image",
+        fetchPriority: "high",
+        href: expect.stringContaining("bm-glass-front"),
+      }),
+    ]);
+    expect(getPageHead("fr", "privacy").links.some((link) => link.rel === "preload")).toBe(false);
+  });
+
   it("uses a shared home canonical and distinct privacy language alternates", () => {
     expect(getPageHead("fr").links).toEqual(getPageHead("en").links);
     const head = getPageHead("en", "privacy");

@@ -236,6 +236,38 @@
     visibility: hidden;
   }
 }
+/* Keep the emblem visible while the phone downloads JavaScript. The canvas takes over this same pose. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .trefoil-opening:not([data-static])
+    .trefoil-stage:not([data-knot-renderer], [data-emblem-frames])
+    .trefoil-small {
+    width: min(calc(var(--opening-height) * 0.3052), 64.85vw);
+    --glass-light: 1;
+    animation: mobile-emblem-arrival 2.3s linear both;
+  }
+}
+@keyframes mobile-emblem-arrival {
+  0% {
+    transform: translate(-50%, -50%) scale(2.24);
+    opacity: 0.62;
+  }
+  13% {
+    transform: translate(-50%, -50%) scale(1.79);
+    opacity: 1;
+  }
+  35% {
+    transform: translate(-50%, -50%) scale(1.41);
+  }
+  58% {
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+  82% {
+    transform: translate(-50%, -50%) scale(1.024);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
 .trefoil-optical-source {
   display: contents;
 }

@@ -1,13 +1,5 @@
-import {
-  Camera,
-  Euler,
-  Matrix4,
-  Mesh,
-  RawShaderMaterial,
-  Scene,
-  Vector2,
-  WebGLRenderer,
-} from "three";
+import { Euler, Matrix4, Mesh, RawShaderMaterial, Vector2 } from "three";
+import { createEmblemPainter } from "./emblem-painter";
 import { glassFragmentShader, makeGlassEmblem } from "./glass-emblem";
 import { createEmblemTitle } from "./emblem-title";
 import { emblemPitch, emblemWireAnchors } from "./suspension-path";
@@ -54,14 +46,6 @@ export function createEmblemRenderer(canvas: HTMLCanvasElement, titleElement: HT
     powerPreference: "low-power",
   });
   if (!gl) return null;
-  const renderer = new WebGLRenderer({
-    canvas,
-    context: gl,
-    alpha: true,
-    antialias: true,
-  });
-  renderer.setClearColor(0, 0);
-  renderer.autoClear = false;
   const uniforms = {
     orientation: { value: new Matrix4() },
     framing: { value: new Vector2() },
@@ -81,14 +65,21 @@ export function createEmblemRenderer(canvas: HTMLCanvasElement, titleElement: HT
   });
   const geometry = makeGlassEmblem(),
     model = new Mesh(geometry, material);
-  // Blend the glass over the rear strand, retaining the front strand's depth.
-  model.renderOrder = 1;
-  model.frustumCulled = false;
-  const scene = new Scene(),
-    camera = new Camera();
-  scene.add(model, title.mesh);
   const wires = createSuspensionWires(uniforms, emblemWireAnchors);
-  scene.add(wires.group);
+  const painter = createEmblemPainter(gl, title.uniforms.titleInk.value);
+  let drawGlass: () => void, drawTitle: () => void, drawWires: (() => void)[];
+  try {
+    drawGlass = painter.pass(model);
+    drawTitle = painter.pass(title.mesh);
+    drawWires = wires.meshes.map((mesh) => painter.pass(mesh, true));
+  } catch (error) {
+    painter.dispose();
+    title.dispose();
+    wires.dispose();
+    geometry.dispose();
+    material.dispose();
+    throw error;
+  }
   const rotation = new Euler();
   function shot(
     pose: EmblemPose,
@@ -98,19 +89,18 @@ export function createEmblemRenderer(canvas: HTMLCanvasElement, titleElement: HT
     twistLag = 0,
     reveal = 0,
   ) {
-    title.mesh.visible = near === 1;
-    wires.group.visible = !near && reveal > 0;
-    if (wires.group.visible)
-      wires.turn(uniforms.orientation.value, twistLag, reveal, lightPhase * 2.6);
+    const showWires = !near && reveal > 0;
+    if (showWires) wires.turn(uniforms.orientation.value, twistLag, reveal, lightPhase * 2.6);
     uniforms.framing.value.set((0.75 * pose.size) / aspect, 0.75 * pose.size);
     uniforms.shine.value = pose.shine;
     uniforms.phase.value = lightPhase;
     uniforms.nearShot.value = near;
-    renderer.render(scene, camera);
+    if (showWires) for (const draw of drawWires) draw();
+    drawGlass();
+    if (near) drawTitle();
   }
   return {
     invalidateTitle: title.invalidate,
-    prepare: () => renderer.compileAsync(scene, camera),
     draw(
       width: number,
       height: number,
@@ -125,7 +115,10 @@ export function createEmblemRenderer(canvas: HTMLCanvasElement, titleElement: HT
       const density = Math.min(devicePixelRatio || 1, 1.6, 2200 / Math.max(width, height));
       const w = Math.max(1, Math.round(width * density)),
         h = Math.max(1, Math.round(height * density));
-      if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
       uniforms.pixel.value.set(1 / w, 1 / h);
       uniforms.cut.value = cut;
       // The diagonal changes magnification. Both exposures share one physical bearing and pivot.
@@ -133,7 +126,7 @@ export function createEmblemRenderer(canvas: HTMLCanvasElement, titleElement: HT
       uniforms.orientation.value.makeRotationFromEuler(rotation);
       uniforms.centerY.value = 1 - 2 * far.center;
       if (cut < 1.1) title.place(width, height, titleDrift, density);
-      renderer.clear();
+      painter.clear();
       if (cut > 0) shot(far, 0, width / height, lightPhase, twistLag, wireReveal);
       if (cut < 1.1) shot(near, 1, width / height, lightPhase);
     },
@@ -142,7 +135,7 @@ export function createEmblemRenderer(canvas: HTMLCanvasElement, titleElement: HT
       wires.dispose();
       geometry.dispose();
       material.dispose();
-      renderer.dispose();
+      painter.dispose();
     },
   };
 }

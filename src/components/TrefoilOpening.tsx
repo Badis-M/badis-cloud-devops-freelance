@@ -104,6 +104,8 @@ export function TrefoilOpening({ language }: { language: Language }) {
     let lightTime = 0;
     let lastTick: number | undefined;
     let firstFrame = true;
+    const touchDisplay = matchMedia("(pointer: coarse)");
+    let previousBearing = 0;
     let carriedTurn: number | undefined;
     const farImage = track.querySelector<HTMLElement>(".trefoil-small")!;
     const nearImage = track.querySelector<HTMLElement>(".trefoil-large")!;
@@ -138,6 +140,19 @@ export function TrefoilOpening({ language }: { language: Language }) {
           ),
         );
         layoutDirty = false;
+      }
+      // Ambient lighting can tick more slowly on touch displays. Scroll still draws every frame.
+      if (
+        touchDisplay.matches &&
+        !layoutChanged &&
+        !preparing &&
+        arrivalTime >= arrivalDuration &&
+        lastTick !== undefined &&
+        performance.now() - lastTick < 1000 / 30 &&
+        (carriedTurn === undefined || Math.abs(carriedTurn - previousBearing) < 0.0001)
+      ) {
+        invalidate();
+        return;
       }
       const p = progress;
       if (p >= 1) {
@@ -177,6 +192,7 @@ export function TrefoilOpening({ language }: { language: Language }) {
       const wireReveal = smooth(1.48, arrivalDuration, arrivalTime);
       const lightPhase = 0.4 + lightTime * 0.31;
       const bearing = Math.PI * (1.7 * p + 2.6 * smooth(0.31, 0.79, p));
+      previousBearing = bearing;
       const titleDrift = height * (0.33 * (1 - approach) - 0.25 * smooth(0.7, 1, p));
       trail?.setEnabled(suspended && p < 0.59);
       const far: EmblemPose = {
@@ -281,7 +297,6 @@ export function TrefoilOpening({ language }: { language: Language }) {
         const { createEmblemRenderer } = await import("./trefoil-renderer");
         if (disposed || generation !== version || preference.matches) return;
         renderer = createEmblemRenderer(canvas, title);
-        await renderer?.prepare();
       } catch (error) {
         if (disposed || generation !== version) return;
         renderer?.dispose();
@@ -289,6 +304,19 @@ export function TrefoilOpening({ language }: { language: Language }) {
         console.warn("BM using its rendered frames", error);
       } finally {
         if (!disposed && generation === version) {
+          // Continue the compositor's mobile entrance from the frame already visible on a cold load.
+          const arrival = farImage
+            .getAnimations?.()
+            .find(
+              (animation) =>
+                "animationName" in animation && animation.animationName === "mobile-emblem-arrival",
+            );
+          if (typeof arrival?.currentTime === "number") {
+            arrivalTime = Math.max(
+              arrivalTime,
+              Math.min(arrivalDuration, 0.35 + arrival.currentTime / 1000),
+            );
+          }
           preparing = false;
           stage.toggleAttribute("data-emblem-frames", !renderer);
           lastTick = undefined;

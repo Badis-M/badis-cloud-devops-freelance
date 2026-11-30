@@ -2,7 +2,6 @@ import {
   DoubleSide,
   DynamicDrawUsage,
   Float32BufferAttribute,
-  Group,
   Matrix4,
   Mesh,
   PlaneGeometry,
@@ -70,7 +69,6 @@ type ViewUniforms = {
 };
 
 export function createSuspensionWires(view: ViewUniforms, anchors: readonly WireAnchor[]) {
-  const group = new Group();
   const point = new Vector3(),
     neighbor = new Vector3(),
     transformed = new Vector3();
@@ -93,11 +91,10 @@ export function createSuspensionWires(view: ViewUniforms, anchors: readonly Wire
     });
     const mesh = new Mesh(geometry, material);
     mesh.frustumCulled = false;
-    group.add(mesh);
     return { anchor: new Vector3(...coordinates), root, positions, neighbors, mesh, lag: NaN };
   });
   return {
-    group,
+    meshes: wires.map((wire) => wire.mesh),
     turn(orientation: Matrix4, twistLag: number, visibility = 1, phase = 0) {
       reveal.value = visibility;
       lightPhase.value = phase;

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { positionHandoffPoster } from "./spine-preview";
+import { mobileSpineMedia, positionHandoffPoster, previewModelPath } from "./spine-preview";
+import { fetchSpineModel } from "./spine-model";
 import type { startSpine } from "./spine-renderer";
 
 export function MissionSpine() {
@@ -107,7 +108,7 @@ export function MissionSpine() {
       if (Math.abs(pose - goal) < 0.0008) pose = goal;
       const previousPivot = panelPivot;
       if (!scene) {
-        if (posterMedia.matches) positionHandoffPoster(host, pose);
+        if (posterMedia.matches && !nativeFallback) positionHandoffPoster(host, pose);
         else host.removeAttribute("data-handoff-poster");
         if (pose !== goal) request();
         return;
@@ -169,7 +170,14 @@ export function MissionSpine() {
       idleJob = 0;
     }
     function scheduleIdleLoad() {
-      if (loadStarted || loadTimer || idleJob || document.hidden) return;
+      if (
+        loadStarted ||
+        loadTimer ||
+        idleJob ||
+        document.hidden ||
+        (matchMedia(mobileSpineMedia).matches && !nearby)
+      )
+        return;
       // Give the 2.65 s emblem entrance the GPU first. Scrolling toward the gallery overrides the timer.
       loadTimer = window.setTimeout(() => {
         loadTimer = 0;
@@ -190,10 +198,18 @@ export function MissionSpine() {
       cancelScheduledLoad();
       approach?.disconnect();
       const signal = controller.signal;
+      // Share the actual download with the renderer. WebKit can fetch a link preload twice.
+      const previewBytes =
+        matchMedia(mobileSpineMedia).matches && stops.length
+          ? fetchSpineModel(new URL(previewModelPath, location.origin), signal).catch(
+              (cause: unknown) =>
+                cause instanceof Error ? cause : new Error("Cannot fetch spine preview", { cause }),
+            )
+          : undefined;
       try {
         const { startSpine } = await import("./spine-renderer");
         if (signal.aborted || !canvas) return;
-        const loaded = await startSpine(canvas, signal, stops);
+        const loaded = await startSpine(canvas, signal, stops, previewBytes);
         if (signal.aborted) {
           loaded?.dispose();
           return;
@@ -214,7 +230,12 @@ export function MissionSpine() {
           }
         }
       } catch (error) {
-        if (!signal.aborted) console.warn("Anatomical scene unavailable", error);
+        if (!signal.aborted) {
+          nativeFallback = true;
+          host?.setAttribute("data-native-poster", "");
+          host?.removeAttribute("data-handoff-poster");
+          console.warn("Anatomical scene unavailable", error);
+        }
       }
     }
     function lost(event: Event) {

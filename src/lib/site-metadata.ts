@@ -1,4 +1,4 @@
-import { mobileSpineMedia, previewModelPath } from "../components/spine-preview";
+import emblemPoster from "../components/bm-glass-front.webp";
 import type { Language } from "./site-language";
 
 export const SITE_URL = "https://consulting.badismerakchi.com";
@@ -68,11 +68,9 @@ export function getPageHead(language: Language, page: PageKind = "home") {
         ? [
             {
               rel: "preload",
-              as: "fetch",
-              href: previewModelPath,
-              crossOrigin: "anonymous" as const,
-              media: mobileSpineMedia,
-              fetchPriority: "low" as const,
+              as: "image",
+              href: emblemPoster,
+              fetchPriority: "high" as const,
             },
           ]
         : []),
