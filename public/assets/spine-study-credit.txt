@@ -1,0 +1,3 @@
+Thoracic study T03–T10
+
+Created in Spline for the Badis Merakchi consulting portfolio. Eight sculpted vertebrae and seven separate discs. Exported as GLB, centered, oriented and uniformly scaled for the portfolio. Rendering, lighting and scroll motion are supplied by the site.

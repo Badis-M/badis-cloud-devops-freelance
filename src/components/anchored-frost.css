@@ -1,0 +1,53 @@
+/* The cut moves in viewport coordinates. Both pore maps stay at the viewport origin. */
+@supports (mask-composite: intersect) and (width: calc(1px * cos(10deg))) {
+  .descent-sequence[data-frost-trial="anchored"][data-trefoil-handoff="reveal"] {
+    --rise: calc(var(--gallery-left) - var(--gallery-right));
+    --tilt: atan2(var(--rise), 100vw);
+    --normal: calc(180deg - var(--tilt));
+    --edge: calc(var(--gallery-left) * cos(var(--tilt)));
+    --grain-unit: calc(var(--rise) / 240);
+    --field: 0 0 / 100% calc(256 * var(--grain-unit)) repeat-y;
+    --pores: url("/src/components/frost-pore-field.png") var(--field);
+    --film: url("/src/components/frost-film-field.png") var(--field);
+    /* Match the approved glaze's coverage at increasing distances from the cut. */
+    --upper: linear-gradient(var(--normal),
+      transparent calc(var(--edge) - 56 * var(--grain-unit)),
+      rgb(0 0 0 / 2.4%) calc(var(--edge) - 40 * var(--grain-unit)),
+      rgb(0 0 0 / 15.5%) calc(var(--edge) - 25 * var(--grain-unit)),
+      rgb(0 0 0 / 40%) calc(var(--edge) - 15 * var(--grain-unit)),
+      rgb(0 0 0 / 74%) calc(var(--edge) - 5 * var(--grain-unit)),
+      black calc(var(--edge) - 2.5 * var(--grain-unit)));
+    --lip: linear-gradient(var(--normal), transparent calc(var(--edge) - 2.5 * var(--grain-unit)), rgb(0 0 0 / 51%) var(--edge), black calc(var(--edge) + 1.6 * var(--grain-unit)));
+    --rim: linear-gradient(var(--normal), transparent calc(var(--edge) + 1.6 * var(--grain-unit)), rgb(0 0 0 / 54%) calc(var(--edge) + 5 * var(--grain-unit)), rgb(0 0 0 / 75%) calc(var(--edge) + 10 * var(--grain-unit)), black calc(var(--edge) + 15 * var(--grain-unit)));
+    --lower: linear-gradient(var(--normal), transparent calc(var(--edge) + 15 * var(--grain-unit)), rgb(0 0 0 / 90%) calc(var(--edge) + 25 * var(--grain-unit)), black calc(var(--edge) + 34 * var(--grain-unit)));
+    --ice-cut: var(--upper), var(--film), var(--lip), var(--pores), var(--rim), var(--pores), var(--lower);
+    --cut-modes: alpha, luminance, alpha, luminance, alpha, alpha, alpha;
+    --cut-ops: intersect, add, intersect, add, intersect, add, add;
+    --window: url("/src/components/frost-window.png") var(--frost-strip);
+  }
+
+  .descent-sequence[data-frost-trial="anchored"][data-trefoil-handoff="reveal"] > .descent .descent-view {
+    mask: var(--frost-fill), var(--window), var(--ice-cut);
+    mask-mode: alpha, alpha, var(--cut-modes);
+    mask-composite: add, intersect, var(--cut-ops);
+  }
+
+  .descent-sequence[data-frost-trial="anchored"][data-trefoil-handoff="reveal"] .descent-entry-content {
+    mask: linear-gradient(black 0 0), var(--ice-cut);
+    mask-mode: alpha, var(--cut-modes);
+    mask-composite: subtract, var(--cut-ops);
+  }
+
+  .descent-sequence[data-frost-trial="anchored"][data-trefoil-handoff="reveal"]::after {
+    inset: 0;
+    height: 100%;
+    /* Highlight the bevels in the fixed film with the colors of the scene beneath it. */
+    background-color: rgb(153 205 225 / 3%);
+    -webkit-backdrop-filter: blur(1.2px) saturate(1.08) brightness(1.34);
+    backdrop-filter: blur(1.2px) saturate(1.08) brightness(1.34);
+    mask: var(--film), var(--window);
+    mask-mode: alpha, luminance;
+    mask-composite: intersect;
+  }
+}
+

@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 
-export function useSectionEntrance() {
+export function useSectionEntrance(active = true) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!root || motion.matches || !("IntersectionObserver" in window)) return;
+    if (!active || !root || motion.matches || !("IntersectionObserver" in window)) return;
 
     const blocks = Array.from(root.querySelectorAll<HTMLElement>(".section-entrance"));
     const pending = blocks.filter(
@@ -50,7 +50,7 @@ export function useSectionEntrance() {
       motion.removeEventListener("change", stopMotion);
       blocks.forEach((block) => delete block.dataset["entrance"]);
     };
-  }, []);
+  }, [active]);
 
   return rootRef;
 }

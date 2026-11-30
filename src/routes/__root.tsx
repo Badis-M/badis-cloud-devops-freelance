@@ -101,6 +101,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+function AnalyticsBeacon() {
+  useEffect(() => {
+    // Local QA traffic is rejected by the collector and does not belong in visitor metrics.
+    const host = window.location.hostname;
+    if (
+      import.meta.env.DEV ||
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host.startsWith("127.") ||
+      host === "[::1]"
+    )
+      return;
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    script.setAttribute("data-cf-beacon", '{"token": "62b94c4750f24c0a9879824cdd3ff3b0"}');
+    document.body.appendChild(script);
+    return () => script.remove();
+  }, []);
+  return null;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   const language = useRouterState({
     select: (state) => (state.location.pathname.startsWith("/en/") ? "en" : "fr"),
@@ -112,12 +134,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
-        {/* Cloudflare Web Analytics is shared across every rendered route and language. */}
-        <script
-          type="module"
-          src="https://static.cloudflareinsights.com/beacon.min.js"
-          data-cf-beacon='{"token": "62b94c4750f24c0a9879824cdd3ff3b0"}'
-        ></script>
+        <AnalyticsBeacon />
         <Scripts />
       </body>
     </html>

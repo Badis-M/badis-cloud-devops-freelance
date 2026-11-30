@@ -1,6 +1,7 @@
 import type { Language } from "./site-language";
 
 export const SITE_URL = "https://consulting.badismerakchi.com";
+export const PORTFOLIO_URL = "https://portfolio.badismerakchi.com";
 export const CONTACT_EMAIL = "badis.merakchi@gmail.com";
 export const PRIVACY_PATHS = { fr: "/confidentialite", en: "/en/privacy" } as const;
 type PageKind = "home" | "privacy";

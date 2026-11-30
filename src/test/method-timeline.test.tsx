@@ -1,9 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Route } from "@/routes/index";
+import { ConsultingSection } from "@/components/ConsultingSection";
+import { english, type Language } from "@/lib/site-language";
 
-const Page = Route.options.component!;
+function method(language: Language) {
+  const translate = (text: string) => (language === "fr" ? text : (english[text] ?? text));
+  return <ConsultingSection section="methode" language={language} translate={translate} active />;
+}
 let onIntersection: IntersectionObserverCallback;
 const disconnect = vi.fn();
 
@@ -41,7 +45,7 @@ afterEach(() => {
 
 describe("method entrance", () => {
   it("reveals once and keeps the steps visible after language changes and scrolling", () => {
-    const { container } = render(<Page />);
+    const { container, rerender } = render(method("fr"));
     const steps = () => Array.from(container.querySelectorAll(".timeline-step"));
     expect(steps().every((step) => step.getAttribute("data-reveal") === "waiting")).toBe(true);
 
@@ -54,7 +58,7 @@ describe("method entrance", () => {
     expect(disconnect).toHaveBeenCalledOnce();
     expect(steps().every((step) => step.getAttribute("data-reveal") === "visible")).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    rerender(method("en"));
     fireEvent.scroll(window);
     expect(screen.getByRole("heading", { name: "Discovery" })).toBeInTheDocument();
     expect(steps().every((step) => step.getAttribute("data-reveal") === "visible")).toBe(true);
@@ -62,7 +66,7 @@ describe("method entrance", () => {
 
   it("leaves all steps visible without animation when reduced motion is preferred", () => {
     mockMotion(true);
-    const { container } = render(<Page />);
+    const { container } = render(method("fr"));
     const steps = Array.from(container.querySelectorAll(".timeline-step"));
     expect(steps).toHaveLength(4);
     expect(steps.every((step) => step.getAttribute("data-reveal") === "static")).toBe(true);

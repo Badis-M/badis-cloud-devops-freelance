@@ -1,0 +1,469 @@
+dialog.experience-room {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: #edf1ed;
+}
+/* Fragment links still open a full-screen reader before hydration or with scripting disabled. */
+.strates:not([data-gallery-ready]) dialog.experience-room:target:not([open]),
+.strates:not([data-gallery-ready]) dialog#experiences:has(.mission-entry:target):not([open]) {
+  display: block;
+  z-index: 60;
+}
+html:has(.strates:not([data-gallery-ready]) :is(dialog.experience-room, .mission-entry):target) {
+  overflow: hidden;
+}
+.room-header-tools {
+  display: flex;
+  gap: clamp(0.4rem, 2vw, 2rem);
+  align-items: center;
+}
+@media (max-width: 360px) {
+  .room-header-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 0.4rem;
+  }
+}
+.experience-room::backdrop {
+  background: transparent;
+}
+.room-interior {
+  --screen-accent: #b2cec9;
+  --screen-graph-bg: #10252b;
+  --room-rule: rgb(171 207 203 / 22%);
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background:
+    radial-gradient(ellipse at 100% 8%, #24414780, transparent 50%),
+    radial-gradient(ellipse at 22% 115%, #2a223b75, transparent 53%), #0b151b;
+}
+.room-header {
+  margin-inline: clamp(1.1rem, 5vw, 6rem);
+  padding-block: max(0.65rem, env(safe-area-inset-top)) 0.65rem;
+  min-height: clamp(4rem, 10vh, 6rem);
+  border-bottom: 1px solid var(--room-rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font:
+    400 0.88rem/1.3 "Share Tech Mono",
+    monospace;
+}
+.room-header h2 {
+  color: #b2cec9;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.room-header button {
+  cursor: pointer;
+  min-height: 44px;
+}
+.room-header > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.room-header > :is(button, a):hover {
+  color: #c3e9e1;
+}
+.experience-room :focus-visible {
+  outline: 2px solid #b8dad7;
+  outline-offset: 3px;
+}
+.room-reader {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:is(#experiences, #contact) .room-interior {
+  --room-display: "Share Tech Mono", monospace;
+  --room-ink: #f1f3f3;
+  --room-muted: #b9c6cb;
+  --room-accent: #c4b5e7;
+  background:
+    radial-gradient(ellipse at 99% 13%, #18363b6e, transparent 47%),
+    radial-gradient(ellipse at 8% 100%, #2823377a, transparent 55%), #0c1219;
+  color: var(--room-ink);
+}
+.client-room,
+.contact-room {
+  margin-inline: auto;
+  width: min(100%, 84rem);
+  padding: clamp(2rem, 6vh, 5rem) clamp(1.2rem, 5vw, 5.5rem)
+    max(2.5rem, env(safe-area-inset-bottom));
+}
+.client-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: clamp(1.75rem, 4vh, 3.2rem);
+}
+.client-intro h2,
+.contact-invitation h2 {
+  font: 400 clamp(2.8rem, 5.5vw, 5.3rem)/1.02 var(--room-display);
+  letter-spacing: -0.065em;
+  text-wrap: balance;
+}
+.client-intro p,
+.contact-invitation > p,
+.client-case > p {
+  color: var(--room-muted);
+  font-size: clamp(1rem, 1.15vw, 1.13rem);
+  line-height: 1.65;
+}
+.client-intro p {
+  max-width: 63ch;
+  margin-top: 1rem;
+}
+.room-text-link,
+.contact-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  min-height: 44px;
+  color: #d9c9ed;
+  font: 400 0.95rem/1.4 var(--room-display);
+}
+.room-text-link {
+  flex: none;
+  border-bottom: 1px solid #ab95bf88;
+}
+.room-text-link:hover,
+.contact-social:hover {
+  color: #f5f0ff;
+}
+.client-spread {
+  display: grid;
+  grid-template-columns: minmax(11rem, 0.37fr) minmax(0, 1fr);
+  gap: clamp(1.75rem, 4.5vw, 4.8rem);
+  align-items: start;
+}
+.client-index {
+  display: grid;
+  align-content: start;
+}
+.client-index :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0.78rem 0.8rem;
+  border-top: 1px solid var(--room-rule);
+  color: var(--room-muted);
+  font: 400 clamp(1.1rem, 1.65vw, 1.5rem)/1.25 var(--room-display);
+  text-align: start;
+  cursor: pointer;
+}
+.client-index svg {
+  opacity: 0;
+  flex: none;
+}
+.client-index [aria-pressed="true"] {
+  background: linear-gradient(90deg, #a593c11e, transparent);
+  border-top-color: #c3b0d8a1;
+  color: #faf5ff;
+}
+.client-index :is(button:hover, a:hover) {
+  color: white;
+}
+.client-index [aria-pressed="true"] svg {
+  opacity: 1;
+  color: var(--room-accent);
+}
+.client-cases {
+  display: grid;
+  gap: 1.5rem;
+}
+.client-case,
+.contact-card {
+  border: 1px solid #b4c8d137;
+  border-radius: 1.1rem;
+  background:
+    radial-gradient(ellipse at 100% 0%, #436b722e, transparent 55%),
+    linear-gradient(115deg, #171c29, #111c23);
+  box-shadow:
+    inset 0 1px 0 #ffffff0d,
+    0 1rem 4rem #06091030;
+}
+.client-case {
+  padding: clamp(1.25rem, 3.1vw, 3rem);
+}
+.client-case-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  font: 400 0.89rem/1.45 var(--room-display);
+  color: #bad9d9;
+}
+.client-case-meta span:first-child {
+  font-size: 1.3rem;
+  color: #e1d6f3;
+}
+.client-case h3 {
+  font: 400 clamp(1.9rem, 3.2vw, 3.2rem)/1.05 var(--room-display);
+  letter-spacing: -0.045em;
+  max-width: 25ch;
+  margin: clamp(1rem, 2.5vw, 1.75rem) 0 0.9rem;
+  text-wrap: balance;
+}
+.client-case > p {
+  max-width: 61ch;
+}
+.case-tools {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin: 1.25rem 0 1.35rem;
+  color: #b5d2d6;
+  font: 400 0.83rem/1.5 var(--room-display);
+}
+.case-tools li:not(:last-child)::after {
+  content: "·";
+  margin-left: 0.9rem;
+  color: #84979f;
+}
+.case-detail {
+  border-top: 1px solid var(--room-rule);
+}
+.case-detail summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding-top: 0.45rem;
+  font: 400 0.9rem/1.4 var(--room-display);
+  color: var(--room-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.case-detail summary::-webkit-details-marker {
+  display: none;
+}
+.case-detail summary:hover,
+.case-detail[open] summary {
+  color: var(--room-ink);
+}
+.case-detail[open] summary svg {
+  transform: rotate(180deg);
+}
+.case-detail-body {
+  padding-top: 0.75rem;
+}
+.client-case > p + p {
+  margin-top: 0.75rem;
+}
+.case-specifications {
+  display: grid;
+  gap: 1rem;
+  max-width: 62ch;
+}
+.case-specifications dt {
+  color: #c6dadb;
+  font: 400 1rem/1.4 var(--room-display);
+}
+.case-specifications dd {
+  margin: 0.25rem 0 0;
+  color: var(--room-muted);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+.case-detail-body :is(.architecture-stack, figure:has(.mission-signal)) {
+  max-width: 27rem;
+  margin: 1.1rem auto 0;
+}
+.case-detail-body .mission-signal {
+  width: 100%;
+  color: #9bb4c9;
+}
+.case-detail-body figcaption {
+  color: var(--room-muted);
+  font: 400 0.8rem/1.45 var(--room-display);
+}
+.contact-room {
+  display: grid;
+  grid-template-columns: 1.08fr minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5.5rem);
+  align-content: center;
+  align-items: center;
+  min-height: 100%;
+}
+.contact-invitation h2 {
+  max-width: 17ch;
+}
+.contact-invitation h2 em {
+  display: block;
+  color: var(--room-accent);
+  font-style: normal;
+}
+.contact-invitation > p {
+  margin-top: 1.5rem;
+  max-width: 42ch;
+}
+.contact-facts {
+  margin-top: 1.7rem;
+  display: grid;
+  gap: 0.4rem;
+  color: #b2c9cc;
+  font: 400 0.88rem/1.5 var(--room-display);
+}
+.contact-facts p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #d5eae4;
+}
+.contact-status {
+  width: 0.44rem;
+  height: 0.44rem;
+  border-radius: 50%;
+  background: #a5d5c5;
+}
+.contact-card {
+  padding: clamp(1.35rem, 3vw, 2.5rem);
+  background:
+    radial-gradient(ellipse at 85% 10%, #45777e41, transparent 54%),
+    radial-gradient(ellipse at 0% 0%, #705c8e3a, transparent 62%),
+    linear-gradient(135deg, #1a202d, #111c22 72%);
+}
+.contact-signature {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.contact-signature img {
+  align-self: flex-end;
+  width: clamp(4.5rem, 8.5vw, 8rem);
+  height: auto;
+  filter: drop-shadow(0 0.5rem 0.8rem #050a1366);
+}
+.contact-signature h3 {
+  font: 400 clamp(1.45rem, 2.5vw, 2.3rem)/1.15 var(--room-display);
+  letter-spacing: -0.045em;
+}
+.contact-signature p {
+  color: var(--room-muted);
+  margin-top: 0.25rem;
+  font-size: 0.97rem;
+}
+.contact-email {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1.6rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--room-rule);
+  font: 400 clamp(0.98rem, 1.6vw, 1.55rem)/1.45 var(--room-display);
+  letter-spacing: -0.025em;
+}
+.contact-email > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.contact-email small {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: #b3c9ca;
+  font-size: 0.82rem;
+}
+.contact-email svg {
+  flex: none;
+  color: var(--room-accent);
+}
+.contact-email:hover {
+  color: #deccfa;
+}
+.contact-social {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+.contact-privacy {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--room-rule);
+  padding-top: 1rem;
+  color: var(--room-muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+.contact-privacy a {
+  margin-inline-start: 0.3rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+@media (max-width: 740px) {
+  .client-intro {
+    display: block;
+  }
+  .room-text-link {
+    margin-top: 0.5rem;
+  }
+  .client-spread,
+  .contact-room {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.3rem;
+  }
+  .client-index {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 0.4rem;
+  }
+  .client-index :is(button, a) {
+    font-size: 1rem;
+    padding: 0.65rem 0.4rem;
+  }
+  .client-index svg {
+    width: 12px;
+  }
+  .contact-invitation h2 {
+    max-width: none;
+  }
+  .contact-invitation > p,
+  .contact-facts {
+    margin-top: 0.9rem;
+  }
+  .contact-signature {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .contact-signature img {
+    width: 4.4rem;
+    align-self: center;
+  }
+  .contact-email {
+    margin-top: 1rem;
+  }
+}
+@media (max-width: 410px) {
+  .client-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  :is(#contact, #experiences) .room-header h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

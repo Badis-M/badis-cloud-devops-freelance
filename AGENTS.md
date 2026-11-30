@@ -13,3 +13,7 @@
 
 - Keep bilingual copy in a browser-safe translation module and persist only the language preference in browser storage; this site intentionally has no backend.
 - Switch language in place without remounting sections, restoring the visible content anchor or pinned timeline progress so the method animation keeps its state.
+
+## Approved spine rendering
+
+The owner approved the scene saved at the local Git tag `spine-metal-v1`. Preserve the scan, metallic finish, lighting, bloom, framing and scroll-driven motion during other work. Change their appearance or behavior only when the owner explicitly requests a spine change. The reference capture is [spine-descent.jpg](docs/visual-baselines/spine-descent.jpg), taken at an 864 × 962 CSS viewport three viewport heights down the page.

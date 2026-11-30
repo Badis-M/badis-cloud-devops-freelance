@@ -1,0 +1,8 @@
+The human spinal column
+Creator: 3D (scratchi), https://sketchfab.com/scratchi
+Original: https://sketchfab.com/3d-models/the-human-spinal-column-bcd9eee09ce044ef98a69c315aa792e2
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+GLB source: https://github.com/Anatomyca/Anatomyca.github.io/blob/d31fcf0258d1ca06d8d82daeafa4d4683b509a29/glb-files/the_human_spinal_column.glb
+Portfolio adaptation: isolated the 24 vertebrae, sacrum and intervertebral discs; omitted skull, teeth, annotations and original materials. Decoded Draco, preserved the anatomical placement and UVs, centred and uniformly scaled the assembly. Applied an original obsidian finish at runtime. This credit applies to the earlier spine.glb asset.

@@ -17,8 +17,9 @@ describe("security headers", () => {
     }
     const policy = secured.headers.get("content-security-policy") ?? "";
     expect(policy).toContain(
-      "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com/beacon.min.js",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js",
     );
+    expect(policy).not.toContain("'unsafe-eval'");
     expect(policy).toContain("connect-src 'self' https://cloudflareinsights.com");
     await expect(secured.text()).resolves.toBe("ok");
   });
