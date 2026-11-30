@@ -1,4 +1,5 @@
 import { createSectionPanels, firstStationY, stationYaw, stationDrop } from "./section-panels";
+import { fetchSpineModel } from "./spine-model";
 import { createSpineBloom } from "./spine-bloom";
 import * as THREE from "three";
 import { createCrystalFinish, keyAzimuth } from "./crystal-finish";
@@ -53,11 +54,11 @@ export async function startSpine(
   });
   if (!gl) return null;
   const source = new URL("/models/spine.glb", window.location.origin);
-  const response = await fetch(source, { signal });
-  if (!response.ok) throw new Error(`Spine model returned HTTP ${response.status}`);
+  const bytes = await fetchSpineModel(source, signal);
+  signal.throwIfAborted();
   const asset = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .parseAsync(await response.arrayBuffer(), source.href);
+    .parseAsync(bytes, source.href);
   const model = asset.scene;
   const meshes: THREE.Mesh[] = [];
   const materials = new Set<THREE.Material>();

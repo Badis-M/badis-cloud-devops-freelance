@@ -134,6 +134,10 @@ export function MissionSpine() {
       primed = true;
       if (spatial) request();
     }
+    function pageHidden(event: PageTransitionEvent) {
+      // Reloads discard the document. History navigation may restore this same scene.
+      if (!event.persisted) controller.abort();
+    }
     function visibilityChanged() {
       last = 0;
       if (document.hidden) {
@@ -267,6 +271,7 @@ export function MissionSpine() {
     host.addEventListener("pointerleave", centerLight);
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", restored);
+    window.addEventListener("pagehide", pageHidden);
     window.addEventListener("scroll", invalidate, { passive: true });
     document.addEventListener("visibilitychange", visibilityChanged);
     media.addEventListener("change", invalidate);
@@ -291,6 +296,7 @@ export function MissionSpine() {
       host.removeEventListener("pointerleave", centerLight);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", restored);
+      window.removeEventListener("pagehide", pageHidden);
       window.removeEventListener("scroll", invalidate);
       document.removeEventListener("visibilitychange", visibilityChanged);
       media.removeEventListener("change", invalidate);
