@@ -83,28 +83,6 @@ function AmbientSound({ translate: t }: { translate: Translate }) {
 
 function ScreenGallery({ translate: t, reading }: { translate: Translate; reading: boolean }) {
   const [preview, setPreview] = useState<GallerySection | null>(null);
-  const touch = useRef<HTMLAnchorElement | null>(null);
-  const pointerType = useRef("");
-
-  useEffect(() => {
-    const dismissTouch = (event: Event) => {
-      if (
-        !touch.current ||
-        (event.type === "pointerdown" &&
-          event.target instanceof Node &&
-          touch.current.contains(event.target))
-      )
-        return;
-      touch.current = null;
-      setPreview(null);
-    };
-    document.addEventListener("pointerdown", dismissTouch, true);
-    window.addEventListener("scroll", dismissTouch, { passive: true });
-    return () => {
-      document.removeEventListener("pointerdown", dismissTouch, true);
-      window.removeEventListener("scroll", dismissTouch);
-    };
-  }, []);
 
   return (
     <div id="spine-sections" className="screen-gallery">
@@ -129,41 +107,10 @@ function ScreenGallery({ translate: t, reading }: { translate: Translate; readin
                   )
                     setPreview((current) => (current === id ? null : current));
                 }}
-                onPointerDown={(event) => {
-                  pointerType.current = event.pointerType;
-                }}
                 onFocus={(event) => {
                   if (event.currentTarget.matches(":focus-visible")) setPreview(id);
                 }}
-                onBlur={() => {
-                  setPreview((current) => (current === id ? null : current));
-                  if (touch.current?.hash === "#" + id) touch.current = null;
-                }}
-                onClick={(event) => {
-                  if (
-                    event.button !== 0 ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  )
-                    return;
-                  // WebKit can label a tap's synthesized click as a mouse event.
-                  const type =
-                    pointerType.current || (event.nativeEvent as PointerEvent).pointerType;
-                  pointerType.current = "";
-                  if (
-                    event.detail > 0 &&
-                    type === "touch" &&
-                    touch.current !== event.currentTarget
-                  ) {
-                    event.preventDefault();
-                    touch.current = event.currentTarget;
-                    setPreview(id);
-                    return;
-                  }
-                  touch.current = null;
-                }}
+                onBlur={() => setPreview((current) => (current === id ? null : current))}
               >
                 <span className="panel-title" id={`panel-title-${id}`}>
                   {t(title)}

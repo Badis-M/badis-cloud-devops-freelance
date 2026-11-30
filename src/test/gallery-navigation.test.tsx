@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -70,20 +70,36 @@ it("keeps the selected case in the address and restores it after reload or Forwa
   await screen.findByText("experiences/2");
 });
 
-it("previews a touch even when the browser reports the subsequent click as a mouse", async () => {
+function pointer(link: HTMLElement, event: string, type: string) {
+  const pointerEvent = new MouseEvent(event, { bubbles: true });
+  Object.defineProperty(pointerEvent, "pointerType", { value: type });
+  fireEvent(link, pointerEvent);
+}
+
+it("lets touch scroll and opens on the first tap, including a synthesized mouse click", async () => {
   await mount();
   const link = screen.getByRole("link", { name: "Contact" });
-  const tap = () => {
-    const down = new MouseEvent("pointerdown", { bubbles: true });
-    Object.defineProperty(down, "pointerType", { value: "touch" });
-    fireEvent(link, down);
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
-    Object.defineProperty(click, "pointerType", { value: "mouse" });
-    fireEvent(link, click);
-  };
-  tap();
+  pointer(link, "pointerover", "touch");
+  pointer(link, "pointerdown", "touch");
+  pointer(link, "pointercancel", "touch");
+  expect(link).not.toHaveAttribute("data-preview");
+  expect(screen.getByRole("status")).toHaveTextContent("gallery");
+
+  pointer(link, "pointerdown", "touch");
+  pointer(link, "pointerup", "touch");
+  fireEvent.click(link, { detail: 1 });
+  await screen.findByText("contact/0");
+});
+
+it("previews with the mouse and opens on click", async () => {
+  await mount();
+  const link = screen.getByRole("link", { name: "Profil" });
+  pointer(link, "pointerover", "mouse");
   expect(link).toHaveAttribute("data-preview");
   expect(screen.getByRole("status")).toHaveTextContent("gallery");
-  tap();
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("contact/0"));
+  pointer(link, "pointerout", "mouse");
+  expect(link).not.toHaveAttribute("data-preview");
+  pointer(link, "pointerover", "mouse");
+  fireEvent.click(link);
+  await screen.findByText("profil/0");
 });

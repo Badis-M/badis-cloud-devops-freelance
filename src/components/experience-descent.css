@@ -6,8 +6,6 @@
   font-display: swap;
 }
 .descent {
-  --frame-height: 100vh;
-  --frame-height: 100dvh;
   position: relative;
   isolation: isolate;
   color: #eeece6;
@@ -294,11 +292,12 @@
 .mission-next {
   color: #d3d0c9;
 }
-@media (max-width: 730px) {
-  /* Android browser chrome can resize the canvas while scrolling. Keep the station distances stable. */
+@media (max-width: 730px), (pointer: coarse) {
   .descent {
-    --stop-height: 100svh;
+    --stop-height: var(--scroll-height);
   }
+}
+@media (max-width: 730px) {
   .trefoil-title-shot::before,
   .trefoil-suspension::before,
   .descent-view::after {
