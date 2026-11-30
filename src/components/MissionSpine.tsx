@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { mobileSpineMedia, positionHandoffPoster, previewModelPath } from "./spine-preview";
-import { fetchSpineModel } from "./spine-model";
+import { mobileSpineMedia, positionHandoffPoster } from "./spine-preview";
+import { prepareSpineAssets } from "./spine-model";
 import type { startSpine } from "./spine-renderer";
 
 export function MissionSpine() {
@@ -22,7 +22,7 @@ export function MissionSpine() {
       "(max-width: 730px) and (orientation: portrait) and (prefers-reduced-motion: no-preference)",
     );
     let controller = new AbortController();
-    let scene: Awaited<ReturnType<typeof startSpine>> = null;
+    let scene: Awaited<ReturnType<typeof startSpine>> | null = null;
     let active = false,
       frame = 0,
       pose: number | undefined,
@@ -198,30 +198,32 @@ export function MissionSpine() {
       cancelScheduledLoad();
       approach?.disconnect();
       const signal = controller.signal;
-      // Share the actual download with the renderer. WebKit can fetch a link preload twice.
-      const previewBytes =
-        matchMedia(mobileSpineMedia).matches && stops.length
-          ? fetchSpineModel(new URL(previewModelPath, location.origin), signal).catch(
-              (cause: unknown) =>
-                cause instanceof Error ? cause : new Error("Cannot fetch spine preview", { cause }),
-            )
-          : undefined;
       try {
-        const { startSpine } = await import("./spine-renderer");
-        if (signal.aborted || !canvas) return;
-        const loaded = await startSpine(canvas, signal, stops, previewBytes);
-        if (signal.aborted) {
-          loaded?.dispose();
-          return;
-        }
-        if (!loaded) {
+        const gl = canvas?.getContext("webgl2", {
+          antialias: true,
+          alpha: true,
+          powerPreference: "low-power",
+        });
+        if (!canvas || !gl) {
           nativeFallback = true;
           host?.setAttribute("data-native-poster", "");
           host?.removeAttribute("data-handoff-poster");
+          invalidate();
+          return;
+        }
+        const [{ startSpine }, assets] = await Promise.all([
+          import("./spine-renderer"),
+          prepareSpineAssets(matchMedia(mobileSpineMedia).matches, stops.length > 0, signal),
+        ]);
+        if (signal.aborted) return;
+        const loaded = await startSpine(canvas, gl, signal, stops, assets);
+        if (signal.aborted) {
+          loaded.dispose();
+          return;
         }
         scene = loaded;
         invalidate();
-        if (loaded?.refine) {
+        if (loaded.refine) {
           try {
             await loaded.refine();
             if (!signal.aborted) invalidate();

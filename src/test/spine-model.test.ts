@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchSpineModel } from "../components/spine-model";
+import { fetchSpineModel, prepareSpineAssets } from "../components/spine-model";
 
 const source = new URL("https://example.test/models/spine.glb");
 const bytes = new ArrayBuffer(3);
@@ -15,6 +15,34 @@ describe("spine model transfer", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it("starts the phone preview and lighting together, leaving detailed geometry for later", async () => {
+    let finishPreview!: (value: typeof response) => void;
+    fetchModel
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishPreview = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(response);
+    const { signal } = new AbortController();
+    const pending = prepareSpineAssets(true, true, signal);
+    expect(fetchModel).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ pathname: "/models/spine-preview.glb" }),
+      { signal },
+    );
+    expect(fetchModel).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ pathname: expect.stringContaining("area-lights") }),
+      { signal },
+    );
+    finishPreview(response);
+    const assets = await pending;
+    expect(assets.firstBytes).toBe(bytes);
+    expect(assets.fullPath).toBe("/models/spine-mobile.glb");
+    expect(fetchModel).toHaveBeenCalledTimes(2);
   });
 
   it("recovers if the body is interrupted after successful headers", async () => {

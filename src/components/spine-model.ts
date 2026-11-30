@@ -1,3 +1,6 @@
+import areaLightsUrl from "./area-lights.bin?url";
+import { previewModelPath } from "./spine-preview";
+
 function waitForConnection(signal: AbortSignal) {
   signal.throwIfAborted();
   return new Promise<void>((resolve, reject) => {
@@ -35,4 +38,33 @@ export async function fetchSpineModel(source: URL, signal: AbortSignal): Promise
     await waitForConnection(signal);
     return read();
   }
+}
+
+// Begin every first-frame transfer together, at the edge of the gallery.
+export async function prepareSpineAssets(phone: boolean, hasStops: boolean, signal: AbortSignal) {
+  const fullPath = phone ? "/models/spine-mobile.glb" : "/models/spine.glb";
+  const usePreview = phone && hasStops;
+  const firstPath = usePreview ? previewModelPath : fullPath;
+  const firstScan = fetchSpineModel(new URL(firstPath, location.origin), signal).catch(
+    (error: unknown) => {
+      if (!usePreview || signal.aborted) throw error;
+      console.warn("Spine preview unavailable, loading the detailed scan", error);
+      return null;
+    },
+  );
+  const [firstBytes, tableBytes, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    firstScan,
+    fetchSpineModel(new URL(areaLightsUrl, location.origin), signal),
+    import("three/addons/loaders/GLTFLoader.js"),
+    import("three/addons/libs/meshopt_decoder.module.js"),
+  ]);
+  signal.throwIfAborted();
+  return {
+    firstBytes,
+    firstPath,
+    fullPath,
+    phone,
+    loader: new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),
+    tableBytes,
+  };
 }

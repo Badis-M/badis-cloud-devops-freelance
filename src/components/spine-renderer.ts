@@ -1,7 +1,6 @@
 import { createSectionPanels, firstStationY, stationYaw, stationDrop } from "./section-panels";
-import { mobileSpineMedia, previewModelPath } from "./spine-preview";
-import areaLightsUrl from "./area-lights.bin?url";
-import { fetchSpineModel } from "./spine-model";
+import { previewModelPath } from "./spine-preview";
+import { fetchSpineModel, type prepareSpineAssets } from "./spine-model";
 import { createSpineBloom } from "./spine-bloom";
 import * as THREE from "three";
 import { createCrystalFinish, keyAzimuth } from "./crystal-finish";
@@ -43,35 +42,22 @@ async function yieldForPaint(signal: AbortSignal) {
 
 export async function startSpine(
   canvas: HTMLCanvasElement,
+  gl: WebGL2RenderingContext,
   signal: AbortSignal,
-  stops: HTMLElement[] = [],
-  previewBytes?: Promise<ArrayBuffer | Error>,
+  stops: HTMLElement[],
+  assets: Awaited<ReturnType<typeof prepareSpineAssets>>,
 ) {
-  const gl = canvas.getContext("webgl2", {
-    antialias: true,
-    alpha: true,
-    powerPreference: "low-power",
-  });
-  if (!gl) return null;
+  const { firstBytes, firstPath, fullPath, loader, phone, tableBytes } = assets;
   const connection = (
     navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
   ).connection;
   const conserveData =
     connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
-  const phone = !!previewBytes || window.matchMedia(mobileSpineMedia).matches;
-  const fullPath = phone ? "/models/spine-mobile.glb" : "/models/spine.glb";
-  async function readScan(path: string) {
+  async function readScan(path: string, initialBytes?: ArrayBuffer) {
     const source = new URL(path, window.location.origin);
-    const [bytes, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-      path === previewModelPath && previewBytes ? previewBytes : fetchSpineModel(source, signal),
-      import("three/addons/loaders/GLTFLoader.js"),
-      import("three/addons/libs/meshopt_decoder.module.js"),
-    ]);
+    const bytes = initialBytes ?? (await fetchSpineModel(source, signal));
     signal.throwIfAborted();
-    if (bytes instanceof Error) throw bytes;
-    const asset = await new GLTFLoader()
-      .setMeshoptDecoder(MeshoptDecoder)
-      .parseAsync(bytes, source.href);
+    const asset = await loader.parseAsync(bytes, source.href);
     const model = asset.scene;
     const meshes: THREE.Mesh[] = [];
     const materials = new Set<THREE.Material>();
@@ -108,15 +94,16 @@ export async function startSpine(
     if (!meshes.length) throw new Error("Spine model contains no meshes");
     return { model, meshes };
   }
-  let preview = phone && stops.length > 0;
-  const scan = readScan(preview ? previewModelPath : fullPath).catch((error) => {
+  let preview = firstPath === previewModelPath && firstBytes !== null;
+  const { model, meshes } = await readScan(
+    preview ? previewModelPath : fullPath,
+    firstBytes ?? undefined,
+  ).catch((error) => {
     if (!preview || signal.aborted) throw error;
     preview = false;
     console.warn("Spine preview unavailable, loading the detailed scan", error);
     return readScan(fullPath);
   });
-  const lighting = fetchSpineModel(new URL(areaLightsUrl, location.origin), signal);
-  const [{ model, meshes }, tableBytes] = await Promise.all([scan, lighting]);
   const cleanups: (() => void)[] = [
     () => {
       for (const mesh of meshes) mesh.geometry.dispose();
