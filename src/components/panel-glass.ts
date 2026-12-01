@@ -151,10 +151,9 @@ export function createPanelGlass(
             float wash = exp(-abs(offset + .025) * 27.);
             color += (vec3(.67, .87, 1.) * rim + vec3(.32, .22, .53) * wash) * .53 * facing;
           }
-          float details = texture2D(lettering, vec2(pane.x, pane.y * .5)).a;
-          // Coverage is sampled before tone mapping. Keep narrow letter strokes crisp.
-          printAlpha = mix(printAlpha, pow(printAlpha, 1.65), preview);
-          printAlpha = max(printAlpha, pow(details, 1.85) * facing * smoothstep(.10, .95, preview));
+          // The atlas stores ink coverage in alpha. Preserve partially covered pixels on thin strokes.
+          float detailCoverage = texture2D(lettering, vec2(pane.x, pane.y * .5)).a;
+          printAlpha = max(printAlpha, detailCoverage * facing * smoothstep(.10, .95, preview));
         }
         color = mix(color, vec3(.79, .84, .83), printAlpha);
         float alpha = gl_FrontFacing ? mix(plateAlpha, 1., printAlpha) : .96;
@@ -247,7 +246,7 @@ export function createPanelGlass(
       ctx.save();
       ctx.translate(0, 640);
       const fontSize = compact ? 55 : 30;
-      ctx.font = `400 ${fontSize}px system-ui, sans-serif`;
+      ctx.font = `450 ${fontSize}px system-ui, sans-serif`;
       ctx.letterSpacing = "0px";
       const words = teaser.split(/\s+/);
       const wrap = (maxWidth: number) => {
