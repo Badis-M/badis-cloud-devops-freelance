@@ -9,7 +9,7 @@
   position: relative;
   isolation: isolate;
   color: #eeece6;
-  background: #090b10;
+  background: var(--atmosphere);
 }
 .descent-view {
   position: sticky;
@@ -34,18 +34,6 @@
 }
 .descent[data-scene="ready"] .descent-view::before {
   visibility: hidden;
-}
-.trefoil-title-shot::before,
-.trefoil-suspension::before,
-.descent-view::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, #0d0e10b3, transparent 44%, transparent 76%, #11121452),
-    url("/assets/film-grain.png");
-  background-blend-mode: multiply;
-  opacity: 0.044;
 }
 .descent-entry,
 .screen-stop {
@@ -298,14 +286,6 @@
   }
 }
 @media (max-width: 730px) {
-  .trefoil-title-shot::before,
-  .trefoil-suspension::before,
-  .descent-view::after {
-    background: linear-gradient(to top, #0b0c0ef5 0%, #0b0c0ef0 34%, transparent 72%);
-  }
-  .descent-view::after {
-    opacity: 1;
-  }
   .descent-entry,
   .screen-stop {
     padding: 43svh 1.35rem 4.65rem;
@@ -560,9 +540,6 @@
   inset: var(--panel-safe-top) 0 0;
   overflow: clip;
   pointer-events: none;
-}
-.descent:is([data-world-panels], [data-handoff-poster]) .descent-view::after {
-  opacity: 0.044;
 }
 .mission-archive {
   max-width: 76rem;

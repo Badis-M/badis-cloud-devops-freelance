@@ -293,6 +293,8 @@
 
 .strates {
   color-scheme: dark;
+  --atmosphere: #050606;
+  background-color: var(--atmosphere);
   --background: oklch(0.18 0.023 304);
   --foreground: oklch(0.96 0.014 307);
   --card: oklch(0.22 0.032 304);
